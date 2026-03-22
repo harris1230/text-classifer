@@ -1,39 +1,31 @@
 import streamlit as st
-import os
-import zipfile
 import torch
 from transformers import DistilBertTokenizerFast, DistilBertForSequenceClassification
 
-st.set_page_config(page_title="AI Text Detector", page_icon="🧠")
+# =========================
+# CONFIG
+# =========================
+st.set_page_config(
+    page_title="AI Text Detector",
+    page_icon="🧠",
+    layout="centered"
+)
 
-MODEL_DIR = "bert_model"
-ZIP_PATH = "model.zip"
+# 🔥 CHANGE THIS
+MODEL_NAME = "Dilpreet0457/bert-text-classifier"
 
 # =========================
-# DOWNLOAD MODEL (ONLY ONCE)
+# LOAD MODEL
 # =========================
 @st.cache_resource
 def load_model():
-    if not os.path.exists(MODEL_DIR):
-        st.info("📥 Downloading model... please wait")
-
-        import gdown
-
-        # 🔥 PUT YOUR GOOGLE DRIVE DIRECT LINK HERE
-        url = "https://drive.google.com/drive/folders/1AociG1twa4TD-n0Pnnb4QP00zDJRfZUM?usp=sharing"
-
-        gdown.download(url, ZIP_PATH, quiet=False)
-
-        with zipfile.ZipFile(ZIP_PATH, 'r') as zip_ref:
-            zip_ref.extractall(MODEL_DIR)
-
-    model = DistilBertForSequenceClassification.from_pretrained(MODEL_DIR)
-    tokenizer = DistilBertTokenizerFast.from_pretrained(MODEL_DIR)
-
+    model = DistilBertForSequenceClassification.from_pretrained(MODEL_NAME)
+    tokenizer = DistilBertTokenizerFast.from_pretrained(MODEL_NAME)
     model.eval()
     return model, tokenizer
 
-model, tokenizer = load_model()
+with st.spinner("🔄 Loading BERT model..."):
+    model, tokenizer = load_model()
 
 # =========================
 # UI
@@ -41,16 +33,24 @@ model, tokenizer = load_model()
 st.title("🧠 Human vs AI Text Classifier (BERT)")
 st.write("Detect whether text is Human-written or AI-generated")
 
-text = st.text_area("✍️ Enter text here:")
+st.divider()
+
+text = st.text_area("✍️ Enter text here:", height=200)
 
 # =========================
-# PREDICTION
+# PREDICT
 # =========================
-if st.button("Predict"):
+if st.button("🔍 Predict"):
     if text.strip() == "":
         st.warning("⚠️ Please enter some text")
     else:
-        inputs = tokenizer(text, return_tensors="pt", truncation=True, padding=True)
+        inputs = tokenizer(
+            text,
+            return_tensors="pt",
+            truncation=True,
+            padding=True,
+            max_length=128
+        )
 
         with torch.no_grad():
             outputs = model(**inputs)
@@ -59,7 +59,17 @@ if st.button("Predict"):
         ai_prob = probs[0][1].item()
         human_prob = probs[0][0].item()
 
+        st.divider()
+
         if ai_prob > human_prob:
             st.error(f"🤖 AI Generated ({ai_prob*100:.2f}%)")
+            st.progress(ai_prob)
         else:
             st.success(f"✅ Human Written ({human_prob*100:.2f}%)")
+            st.progress(human_prob)
+
+# =========================
+# FOOTER
+# =========================
+st.divider()
+st.caption("Built with ❤️ using BERT & Streamlit")
