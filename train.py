@@ -1,108 +1,132 @@
-# =========================
-# INSTALL + IMPORTS
-# =========================
-# !pip install kagglehub joblib
+# # =========================
+# # STEP 0: INSTALL (IMPORTANT)
+# # =========================
+# !pip install -U transformers datasets kagglehub torch
 
-import pandas as pd
-import kagglehub
-import os
-import gc
-import random
-from sklearn.model_selection import train_test_split
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, classification_report
-from joblib import dump
+# # Restart runtime after this cell if needed
 
-# =========================
-# STEP 1: LOAD HUMAN DATA
-# =========================
-print("Downloading dataset...")
-path = kagglehub.dataset_download("youssefelebiary/human-written-text")
+# # =========================
+# # IMPORTS
+# # =========================
+# import pandas as pd
+# import kagglehub
+# import os
+# import random
+# from datasets import Dataset
+# from transformers import (
+#     DistilBertTokenizerFast,
+#     DistilBertForSequenceClassification,
+#     Trainer,
+#     TrainingArguments
+# )
+# import torch
 
-file_path = os.path.join(path, "Human.csv")
-df = pd.read_csv(file_path)
+# # =========================
+# # STEP 1: LOAD HUMAN DATA
+# # =========================
+# print("Downloading dataset...")
+# path = kagglehub.dataset_download("youssefelebiary/human-written-text")
 
-df = df.sample(4000, random_state=42).reset_index(drop=True)
+# file_path = os.path.join(path, "Human.csv")
+# df = pd.read_csv(file_path)
 
-df = df[['Text']]
-df['label'] = 0  # Human
+# df = df.sample(4000, random_state=42)
+# df = df[['Text']]
+# df['label'] = 0
 
-# =========================
-# STEP 2: GENERATE GPT-LIKE AI DATA 🔥
-# =========================
-topics = [
-    "technology", "healthcare", "education", "business",
-    "climate change", "artificial intelligence", "finance",
-    "sports", "history", "space exploration"
-]
+# # =========================
+# # STEP 2: CREATE AI DATA
+# # =========================
+# topics = ["technology", "healthcare", "education", "business", "climate change"]
 
-templates = [
-    "The advancement of {} has significantly influenced modern society. It has enabled new opportunities while also introducing complex challenges that require thoughtful solutions.",
-    "In recent years, {} has become a major area of focus for researchers and professionals. The impact of these developments can be seen across multiple industries.",
-    "{} plays a crucial role in shaping the future by driving innovation and improving efficiency. However, it also raises important ethical and social considerations.",
-    "One of the key aspects of {} is its ability to transform traditional systems into more efficient and scalable solutions. This transformation is happening at a rapid pace.",
-    "Experts believe that {} will continue to evolve, bringing both opportunities and risks. Understanding its implications is essential for long-term sustainability."
-]
+# templates = [
+#     "The advancement of {} has significantly influenced modern society.",
+#     "In recent years, {} has become a major area of focus.",
+#     "{} plays a crucial role in shaping the future.",
+#     "Experts believe that {} will continue to evolve.",
+#     "The development of {} has introduced both opportunities and challenges."
+# ]
 
-ai_texts = []
+# ai_texts = []
+# for _ in range(4000):
+#     ai_texts.append(random.choice(templates).format(random.choice(topics)))
 
-for _ in range(4000):
-    topic = random.choice(topics)
-    template = random.choice(templates)
-    ai_texts.append(template.format(topic))
+# df_ai = pd.DataFrame({'Text': ai_texts})
+# df_ai['label'] = 1
 
-df_ai = pd.DataFrame({'Text': ai_texts})
-df_ai['label'] = 1  # AI
+# # =========================
+# # STEP 3: COMBINE + SHUFFLE
+# # =========================
+# df = pd.concat([df, df_ai])
+# df = df.sample(frac=1, random_state=42).reset_index(drop=True)
 
-# =========================
-# STEP 3: COMBINE + SHUFFLE
-# =========================
-df = pd.concat([df, df_ai], ignore_index=True)
-df = df.sample(frac=1, random_state=42).reset_index(drop=True)
+# # =========================
+# # STEP 4: CONVERT TO HF DATASET
+# # =========================
+# dataset = Dataset.from_pandas(df)
 
-# =========================
-# STEP 4: SPLIT
-# =========================
-X = df['Text']
-y = df['label']
+# # =========================
+# # STEP 5: TOKENIZER
+# # =========================
+# tokenizer = DistilBertTokenizerFast.from_pretrained('distilbert-base-uncased')
 
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42
-)
+# def tokenize(example):
+#     return tokenizer(example['Text'], truncation=True, padding='max_length', max_length=128)
 
-# =========================
-# STEP 5: TF-IDF
-# =========================
-vectorizer = TfidfVectorizer(max_features=8000)
-X_train_vec = vectorizer.fit_transform(X_train)
-X_test_vec = vectorizer.transform(X_test)
+# dataset = dataset.map(tokenize, batched=True)
 
-# =========================
-# STEP 6: MODEL
-# =========================
-model = LogisticRegression(max_iter=300, class_weight='balanced')
-model.fit(X_train_vec, y_train)
+# dataset = dataset.train_test_split(test_size=0.2)
 
-# =========================
-# STEP 7: EVALUATE
-# =========================
-y_pred = model.predict(X_test_vec)
+# # =========================
+# # STEP 6: FORMAT FOR TORCH
+# # =========================
+# dataset.set_format(type='torch', columns=['input_ids', 'attention_mask', 'label'])
 
-print("✅ Accuracy:", accuracy_score(y_test, y_pred))
-print("\n📊 Report:\n", classification_report(y_test, y_pred))
+# # =========================
+# # STEP 7: MODEL
+# # =========================
+# model = DistilBertForSequenceClassification.from_pretrained(
+#     'distilbert-base-uncased',
+#     num_labels=2
+# )
 
-# =========================
-# STEP 8: SAVE MODEL
-# =========================
-dump(model, 'model.pkl')
-dump(vectorizer, 'vectorizer.pkl')
+# # =========================
+# # STEP 8: TRAINING (FIXED)
+# # =========================
+# training_args = TrainingArguments(
+#     output_dir='./results',
+#     per_device_train_batch_size=8,
+#     per_device_eval_batch_size=8,
+#     num_train_epochs=2,
+#     logging_dir='./logs',
+#     save_strategy="epoch"   # safe for all versions
+# )
 
-print("✅ Model saved!")
+# trainer = Trainer(
+#     model=model,
+#     args=training_args,
+#     train_dataset=dataset['train'],
+#     eval_dataset=dataset['test'],
+# )
 
-# =========================
-# STEP 9: DOWNLOAD
-# =========================
+# # =========================
+# # TRAIN
+# # =========================
+# trainer.train()
+
+# # =========================
+# # SAVE MODEL
+# # =========================
+# model.save_pretrained("bert_model")
+# tokenizer.save_pretrained("bert_model")
+
+# print("✅ Model saved!")
+
+# # =========================
+# # DOWNLOAD
+# # =========================
 # from google.colab import files
-# files.download('model.pkl')
-# files.download('vectorizer.pkl')
+# import shutil
+
+# shutil.make_archive("bert_model", 'zip', "bert_model")
+# files.download("bert_model.zip")

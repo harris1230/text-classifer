@@ -1,74 +1,84 @@
-# 🧠 Human vs AI Text Classifier
+# 🧠 Human vs AI Text Classifier (BERT)
 
-A Machine Learning project that classifies whether a given text is **Human-written** or **AI-generated** using Natural Language Processing (NLP) techniques.
-
----
-
-## 🚀 Project Overview
-
-This project uses a combination of:
-
-- **TF-IDF (Term Frequency - Inverse Document Frequency)** for feature extraction
-- **Logistic Regression** for classification
-- **Streamlit** for building an interactive web interface
-
-The model is trained on a dataset of **human-written text** combined with **AI-generated text** to distinguish between the two.
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
+![Model](https://img.shields.io/badge/Model-DistilBERT-orange)
+![Frontend](https://img.shields.io/badge/Frontend-Streamlit-red)
+![Status](https://img.shields.io/badge/Status-Completed-brightgreen)
 
 ---
 
-## 📂 Dataset
+## 🚀 Overview
 
-The dataset consists of:
+This project is a **BERT-based NLP application** that classifies whether a given text is:
 
-- Human-written text collected from:
-  - Wikipedia
-  - Gutenberg Books
-  - CNN/DailyMail
+- ✅ **Human-written**
+- 🤖 **AI-generated**
 
-- AI-generated text:
-  - Synthetic GPT-like text generated using structured templates
-
----
-
-## ⚙️ Tech Stack
-
-- Python
-- Pandas
-- Scikit-learn
-- Streamlit
-- Joblib
+It uses a fine-tuned **DistilBERT transformer model** to understand context, writing style, and semantic meaning.
 
 ---
 
 ## 🧠 Model Architecture
 
+```text
+Text Input → Tokenizer → DistilBERT → Softmax → Prediction
 ```
-Text Input → TF-IDF Vectorizer → Logistic Regression → Prediction
-```
+
+- Uses **DistilBERT (Transformer-based model)**
+- Captures **contextual meaning (not just keywords)**
+- Outputs prediction with confidence score
 
 ---
 
 ## 📊 Features
 
-- Detects whether text is **Human or AI-generated**
-- Displays **confidence score (%)**
-- Simple and interactive **web UI**
-- Lightweight and fast model
+✔ Context-aware classification
+✔ Handles tricky AI vs Human text
+✔ Confidence score output
+✔ Interactive web UI (Streamlit)
+✔ High accuracy compared to traditional models
 
 ---
 
-## 🛠️ Installation & Setup
+## 📂 Dataset
 
-### 1. Clone the repository
+### 🔹 Human Data
+
+- Wikipedia
+- Gutenberg Books
+- CNN/DailyMail
+
+### 🔹 AI Data
+
+- GPT-style synthetic text
+- Multi-topic structured paragraphs
+
+---
+
+## ⚙️ Tech Stack
+
+| Category | Tools                      |
+| -------- | -------------------------- |
+| Language | Python                     |
+| ML/NLP   | Transformers (HuggingFace) |
+| Model    | DistilBERT                 |
+| Frontend | Streamlit                  |
+| Dataset  | Kaggle                     |
+
+---
+
+## 🛠️ Setup Instructions
+
+### 1️⃣ Clone Repository
 
 ```bash
-git clone <your-repo-link>
+git clone https://github.com/your-username/text-classifier.git
 cd text-classifier
 ```
 
 ---
 
-### 2. Create virtual environment
+### 2️⃣ Create Virtual Environment
 
 ```bash
 python -m venv .venv
@@ -77,7 +87,7 @@ python -m venv .venv
 
 ---
 
-### 3. Install dependencies
+### 3️⃣ Install Requirements
 
 ```bash
 pip install -r requirements.txt
@@ -85,26 +95,27 @@ pip install -r requirements.txt
 
 ---
 
-## 🧪 Training the Model (Colab)
+### 4️⃣ Add Model Folder
 
-1. Run the training script in Google Colab
-2. Download:
-   - `model.pkl`
-   - `vectorizer.pkl`
+After training in Google Colab, place:
 
-3. Place them in the project root folder
+```text
+bert_model/
+```
+
+inside project directory.
 
 ---
 
-## ▶️ Run the Application
+## ▶️ Run the App
 
 ```bash
 streamlit run app.py
 ```
 
-Then open:
+Open in browser:
 
-```
+```text
 http://localhost:8501
 ```
 
@@ -112,13 +123,16 @@ http://localhost:8501
 
 ## 📁 Project Structure
 
-```
+```text
 text-classifier/
 │
 ├── app.py
-├── model.pkl
-├── vectorizer.pkl
-├── train.py
+├── bert_model/
+│   ├── config.json
+│   ├── pytorch_model.bin
+│   ├── tokenizer.json
+│   └── ...
+├── train.ipynb
 ├── requirements.txt
 └── README.md
 ```
@@ -127,56 +141,47 @@ text-classifier/
 
 ## ⚠️ Limitations
 
-- The model is based on **TF-IDF**, which does not capture deep contextual meaning
-- May struggle with:
-  - Highly natural AI-generated text
-  - Emotionally rich human writing
-
-- Performance depends on dataset quality and balance
+- Requires more memory than traditional ML models
+- Initial model loading time is higher
+- Accuracy depends on training data quality
 
 ---
 
 ## 🚀 Future Improvements
 
-- Upgrade to **BERT (Transformer-based model)** for better accuracy
-- Use real-world AI datasets (GPT outputs)
-- Deploy the application online
-- Improve UI/UX design
+- 🌐 Deploy online (Streamlit Cloud / Render)
+- 📊 Add evaluation dashboard
+- 🧠 Use real GPT-generated datasets
+- ⚡ Optimize inference speed
 
 ---
 
 ## 🎯 Use Cases
 
 - AI content detection
-- Educational tools
-- Research in NLP
-- Content moderation
+- Academic integrity tools
+- NLP research projects
+- Content moderation systems
 
 ---
 
-## 🧠 Key Learning Outcomes
-
-- Text preprocessing and feature extraction
-- Building classification models
-- Handling imbalanced datasets
-- Deploying ML models using Streamlit
-
----
-
-## 📌 Author
+## 👨‍💻 Author
 
 **Dilpreet**
-Machine Learning Enthusiast
+Machine Learning & AI Enthusiast
 
 ---
 
-## ⭐ Acknowledgements
+## ⭐ Support
 
-- Kaggle dataset contributors
-- Open-source NLP community
+If you like this project:
+
+- ⭐ Star this repo
+- 🍴 Fork it
+- 📢 Share it
 
 ---
 
 ## 📜 License
 
-This project is open-source and available for educational and personal use.
+This project is open-source and available for educational use.

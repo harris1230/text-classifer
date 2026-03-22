@@ -1,28 +1,65 @@
 import streamlit as st
-from joblib import load
+import os
+import zipfile
+import torch
+from transformers import DistilBertTokenizerFast, DistilBertForSequenceClassification
 
-# Load model
-model = load('model.pkl')
-vectorizer = load('vectorizer.pkl')
-
-# UI
 st.set_page_config(page_title="AI Text Detector", page_icon="🧠")
 
-st.title("🧠 Human vs AI Text Classifier")
-st.write("Check whether a text is Human-written or AI-generated")
+MODEL_DIR = "bert_model"
+ZIP_PATH = "model.zip"
+
+# =========================
+# DOWNLOAD MODEL (ONLY ONCE)
+# =========================
+@st.cache_resource
+def load_model():
+    if not os.path.exists(MODEL_DIR):
+        st.info("📥 Downloading model... please wait")
+
+        import gdown
+
+        # 🔥 PUT YOUR GOOGLE DRIVE DIRECT LINK HERE
+        url = "https://drive.google.com/drive/folders/1AociG1twa4TD-n0Pnnb4QP00zDJRfZUM?usp=sharing"
+
+        gdown.download(url, ZIP_PATH, quiet=False)
+
+        with zipfile.ZipFile(ZIP_PATH, 'r') as zip_ref:
+            zip_ref.extractall(MODEL_DIR)
+
+    model = DistilBertForSequenceClassification.from_pretrained(MODEL_DIR)
+    tokenizer = DistilBertTokenizerFast.from_pretrained(MODEL_DIR)
+
+    model.eval()
+    return model, tokenizer
+
+model, tokenizer = load_model()
+
+# =========================
+# UI
+# =========================
+st.title("🧠 Human vs AI Text Classifier (BERT)")
+st.write("Detect whether text is Human-written or AI-generated")
 
 text = st.text_area("✍️ Enter text here:")
 
-# Prediction
+# =========================
+# PREDICTION
+# =========================
 if st.button("Predict"):
     if text.strip() == "":
         st.warning("⚠️ Please enter some text")
     else:
-        vec = vectorizer.transform([text])
-        result = model.predict(vec)[0]
-        prob = model.predict_proba(vec)[0]
+        inputs = tokenizer(text, return_tensors="pt", truncation=True, padding=True)
 
-        if result == 0:
-            st.success(f"✅ Human Written ({prob[0]*100:.2f}%)")
+        with torch.no_grad():
+            outputs = model(**inputs)
+            probs = torch.nn.functional.softmax(outputs.logits, dim=1)
+
+        ai_prob = probs[0][1].item()
+        human_prob = probs[0][0].item()
+
+        if ai_prob > human_prob:
+            st.error(f"🤖 AI Generated ({ai_prob*100:.2f}%)")
         else:
-            st.error(f"🤖 AI Generated ({prob[1]*100:.2f}%)")
+            st.success(f"✅ Human Written ({human_prob*100:.2f}%)")
